@@ -1,0 +1,85 @@
+name: CI - Build, Test, Push to ECR
+
+on:
+  push:
+    branches:
+      - claude/planning-session-3bpxc7
+
+env:
+  AWS_REGION: ${{ secrets.AWS_REGION }}
+  ECR_REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ secrets.AWS_REGION }}.amazonaws.com
+  BACKEND_REPO: eks-test-backend
+  FRONTEND_REPO: eks-test-frontend
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Build & test backend
+        working-directory: backend
+        run: ./gradlew build
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node 26
+        uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+
+      - name: Install & build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+  push-images:
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Log in to Amazon ECR
+        id: ecr-login
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Ensure ECR repositories exist
+        run: |
+          aws ecr describe-repositories --repository-names "$BACKEND_REPO" --region "$AWS_REGION" \
+            || aws ecr create-repository --repository-name "$BACKEND_REPO" --region "$AWS_REGION"
+          aws ecr describe-repositories --repository-names "$FRONTEND_REPO" --region "$AWS_REGION" \
+            || aws ecr create-repository --repository-name "$FRONTEND_REPO" --region "$AWS_REGION"
+
+      - name: Build & push backend image
+        working-directory: backend
+        run: |
+          docker build -t "$ECR_REGISTRY/$BACKEND_REPO:${{ github.sha }}" -t "$ECR_REGISTRY/$BACKEND_REPO:latest" .
+          docker push "$ECR_REGISTRY/$BACKEND_REPO:${{ github.sha }}"
+          docker push "$ECR_REGISTRY/$BACKEND_REPO:latest"
+
+      - name: Build & push frontend image
+        working-directory: frontend
+        run: |
+          docker build -t "$ECR_REGISTRY/$FRONTEND_REPO:${{ github.sha }}" -t "$ECR_REGISTRY/$FRONTEND_REPO:latest" .
+          docker push "$ECR_REGISTRY/$FRONTEND_REPO:${{ github.sha }}"
+          docker push "$ECR_REGISTRY/$FRONTEND_REPO:latest"
