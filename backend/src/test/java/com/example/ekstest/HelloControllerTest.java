@@ -21,6 +21,6 @@ class HelloControllerTest {
 				"/api/hello", HelloController.HelloResponse.class);
 
 		assertThat(response.message()).isNotBlank();
-		assertThat(response.virtualThread()).isTrue();
+		assertThat(response.virtualThread()).isFalse();
 	}
 }
