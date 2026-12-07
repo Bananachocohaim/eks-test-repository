@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: backend
-          image: <ECR_REPOSITORY_URI>/eks-test-backend:latest
+          image: 552479555666.dkr.ecr.ap-southeast-2.amazonaws.com/eks-test-backend:latest
           ports:
             - containerPort: 8080
           readinessProbe:

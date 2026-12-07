@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: <ECR_REPOSITORY_URI>/eks-test-frontend:latest
+          image: 552479555666.dkr.ecr.ap-southeast-2.amazonaws.com/eks-test-frontend:latest
           ports:
             - containerPort: 80
           readinessProbe:
