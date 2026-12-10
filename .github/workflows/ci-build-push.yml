@@ -3,7 +3,7 @@ name: CI - Build, Test, Push to ECR
 on:
   push:
     branches:
-      - claude/planning-session-3bpxc7
+      - main
 
 env:
   AWS_REGION: ${{ secrets.AWS_REGION }}
