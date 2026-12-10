@@ -14,6 +14,13 @@ spec:
       labels:
         app: backend
     spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: backend
       containers:
         - name: backend
           image: 552479555666.dkr.ecr.ap-southeast-2.amazonaws.com/eks-test-backend:latest
