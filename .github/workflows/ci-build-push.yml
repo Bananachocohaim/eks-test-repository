@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - main
+  pull_request:
+    branches:
+      - main
 
 env:
   AWS_REGION: ${{ secrets.AWS_REGION }}
@@ -19,8 +22,8 @@ jobs:
         run: |
           git init --object-format=sha256 .
           git remote add origin https://github.com/${{ github.repository }}.git
-          git fetch --depth=1 origin ${{ github.ref_name }}
-          git checkout FETCH_HEAD
+          git fetch --depth=1 origin ${{ github.sha }}
+          git checkout ${{ github.sha }}
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -39,8 +42,8 @@ jobs:
         run: |
           git init --object-format=sha256 .
           git remote add origin https://github.com/${{ github.repository }}.git
-          git fetch --depth=1 origin ${{ github.ref_name }}
-          git checkout FETCH_HEAD
+          git fetch --depth=1 origin ${{ github.sha }}
+          git checkout ${{ github.sha }}
 
       - name: Set up Node 26
         uses: actions/setup-node@v4
@@ -55,14 +58,15 @@ jobs:
 
   push-images:
     needs: [backend, frontend]
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout (sha256-compatible)
         run: |
           git init --object-format=sha256 .
           git remote add origin https://github.com/${{ github.repository }}.git
-          git fetch --depth=1 origin ${{ github.ref_name }}
-          git checkout FETCH_HEAD
+          git fetch --depth=1 origin ${{ github.sha }}
+          git checkout ${{ github.sha }}
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
