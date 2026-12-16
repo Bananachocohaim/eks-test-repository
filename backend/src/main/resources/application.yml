@@ -1,6 +1,6 @@
 spring:
   application:
-    name: eks-test-backend
+    name: backend
   threads:
     virtual:
       enabled: true
